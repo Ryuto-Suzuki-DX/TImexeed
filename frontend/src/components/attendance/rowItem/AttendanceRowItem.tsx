@@ -435,7 +435,7 @@ export default function AttendanceRowItem({
             </p>
           ) : syncPlanActual ? (
             <p className={styles.syncText}>
-              実績状態：通常 / {selectedPlanType?.name ?? "未選択"}
+              実績：{selectedPlanType?.name ?? "未選択"}（予定区分と連動・変更は左の予定区分から）
             </p>
           ) : showActualWorkInput ? (
             <>
