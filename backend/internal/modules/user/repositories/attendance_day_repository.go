@@ -144,15 +144,57 @@ func (repository *attendanceDayRepository) SaveAttendanceDay(attendanceDay model
 		)
 	}
 
-	if err := repository.db.Save(&attendanceDay).Error; err != nil {
+	// 勤務区分をPreloadしたモデルをそのままSaveすると、関連モデルの古いIDが
+	// 予定区分IDに再適用される可能性がある。関連モデルは保存対象に含めない。
+	// mapを使い、ゼロ値・NULLも含め明示的にカラムを更新する。
+	updates := map[string]interface{}{
+		"work_date":                  attendanceDay.WorkDate,
+		"plan_attendance_type_id":    attendanceDay.PlanAttendanceTypeID,
+		"actual_work_status":         attendanceDay.ActualWorkStatus,
+		"plan_start_at":              attendanceDay.PlanStartAt,
+		"plan_end_at":                attendanceDay.PlanEndAt,
+		"actual_start_at":            attendanceDay.ActualStartAt,
+		"actual_end_at":              attendanceDay.ActualEndAt,
+		"scheduled_work_minutes":     attendanceDay.ScheduledWorkMinutes,
+		"remote_work_allowance_flag": attendanceDay.RemoteWorkAllowanceFlag,
+		"is_deleted":                 attendanceDay.IsDeleted,
+		"deleted_at":                 attendanceDay.DeletedAt,
+	}
+	tx := repository.db.Model(&models.AttendanceDay{}).
+		Where("id = ?", attendanceDay.ID).
+		Updates(updates)
+	if tx.Error != nil {
 		return models.AttendanceDay{}, results.InternalServerError(
 			"SAVE_ATTENDANCE_DAY_FAILED",
 			"勤怠情報の保存に失敗しました",
+			tx.Error.Error(),
+		)
+	}
+	if tx.RowsAffected == 0 {
+		return models.AttendanceDay{}, results.NotFound(
+			"ATTENDANCE_DAY_NOT_FOUND",
+			"更新対象の勤怠が見つかりません",
+			nil,
+		)
+	}
+	// DBの実値を再取得し、勤務区分の書き戻しが発生していないか検証する。
+	var saved models.AttendanceDay
+	if err := repository.db.First(&saved, attendanceDay.ID).Error; err != nil {
+		return models.AttendanceDay{}, results.InternalServerError(
+			"SAVE_ATTENDANCE_DAY_RELOAD_FAILED",
+			"勤怠保存後の更新日時取得に失敗しました",
 			err.Error(),
 		)
 	}
+	if saved.PlanAttendanceTypeID != attendanceDay.PlanAttendanceTypeID {
+		return models.AttendanceDay{}, results.InternalServerError(
+			"SAVE_ATTENDANCE_DAY_TYPE_MISMATCH",
+			"保存後の勤務区分が指定値と一致しません",
+			map[string]any{"expected": attendanceDay.PlanAttendanceTypeID, "actual": saved.PlanAttendanceTypeID},
+		)
+	}
 
-	return attendanceDay, results.OK(
+	return saved, results.OK(
 		nil,
 		"SAVE_ATTENDANCE_DAY_SUCCESS",
 		"",
