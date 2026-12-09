@@ -179,7 +179,8 @@ export default function AdminUserSalaryDetailsPage() {
       return false;
     }
 
-    setAllowanceTypes(result.data.allowanceTypes);
+    const allowanceTypes = result.data.allowanceTypes ?? [];
+    setAllowanceTypes(allowanceTypes);
     return true;
   }, []);
 
@@ -198,10 +199,12 @@ export default function AdminUserSalaryDetailsPage() {
         return false;
       }
 
+      const userSalaryDetails = result.data.userSalaryDetails ?? [];
+
       setSalaryDetails((current) =>
-        append ? [...current, ...result.data!.userSalaryDetails] : result.data!.userSalaryDetails,
+        append ? [...current, ...userSalaryDetails] : userSalaryDetails,
       );
-      setSalaryDetailOffset(nextOffset + result.data.userSalaryDetails.length);
+      setSalaryDetailOffset(nextOffset + userSalaryDetails.length);
       setSalaryDetailHasMore(result.data.hasMore);
       return true;
     },
@@ -231,10 +234,12 @@ export default function AdminUserSalaryDetailsPage() {
         return false;
       }
 
+      const monthlyAllowances = result.data.monthlyAllowances ?? [];
+
       setMonthlyAllowances((current) =>
-        append ? [...current, ...result.data!.monthlyAllowances] : result.data!.monthlyAllowances,
+        append ? [...current, ...monthlyAllowances] : monthlyAllowances,
       );
-      setMonthlyAllowanceOffset(nextOffset + result.data.monthlyAllowances.length);
+      setMonthlyAllowanceOffset(nextOffset + monthlyAllowances.length);
       setMonthlyAllowanceHasMore(result.data.hasMore);
       return true;
     },
