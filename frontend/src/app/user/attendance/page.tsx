@@ -51,7 +51,7 @@ import {
   resetAttendanceViewRow,
   buildNewCommuterPassViewForm,
   resetCommuterPassViewForms,
-} from "@/utils/attendance/userAttendance/";
+} from "@/utils/attendance/userAttendance/userAttendanceMapper";
 import {
   isUserAttendanceRowLocked,
   isUserMonthlyCommuterPassLocked,
