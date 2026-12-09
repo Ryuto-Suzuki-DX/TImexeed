@@ -1,6 +1,7 @@
 package migrations
 
 import (
+	"fmt"
 	"timexeed/backend/internal/models"
 
 	"gorm.io/gorm"
@@ -12,6 +13,11 @@ import (
  * テーブル構造をDBへ反映する
  */
 func RunMigrations(db *gorm.DB) error {
+	// 既存の年月方式は手動SQLで移行する。AutoMigrateで旧データを変更しない。
+	if db.Migrator().HasTable(&models.MonthlyAllowance{}) &&
+		(db.Migrator().HasColumn(&models.MonthlyAllowance{}, "target_year") || db.Migrator().HasColumn(&models.MonthlyAllowance{}, "target_month")) {
+		return fmt.Errorf("monthly_allowances: apply the manual period migration before running AutoMigrate")
+	}
 	return db.AutoMigrate(
 		&models.Department{},
 		&models.User{},

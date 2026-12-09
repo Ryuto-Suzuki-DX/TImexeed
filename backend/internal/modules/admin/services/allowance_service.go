@@ -37,7 +37,7 @@ func typeResponse(v models.AllowanceType) types.AllowanceTypeResponse {
 	return types.AllowanceTypeResponse{ID: v.ID, Name: v.Name, DisplayOrder: v.DisplayOrder, IsActive: v.IsActive, IsDeleted: v.IsDeleted, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt, DeletedAt: v.DeletedAt}
 }
 func monthlyResponse(v models.MonthlyAllowance, name string) types.MonthlyAllowanceResponse {
-	return types.MonthlyAllowanceResponse{ID: v.ID, UserID: v.UserID, TargetYear: v.TargetYear, TargetMonth: v.TargetMonth, AllowanceTypeID: v.AllowanceTypeID, AllowanceTypeName: name, Amount: v.Amount, Memo: v.Memo, IsDeleted: v.IsDeleted, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt, DeletedAt: v.DeletedAt}
+	return types.MonthlyAllowanceResponse{ID: v.ID, UserID: v.UserID, EffectiveFrom: v.EffectiveFrom, EffectiveTo: v.EffectiveTo, AllowanceTypeID: v.AllowanceTypeID, AllowanceTypeName: name, Amount: v.Amount, Memo: v.Memo, IsDeleted: v.IsDeleted, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt, DeletedAt: v.DeletedAt}
 }
 
 func (s *allowanceService) SearchAllowanceTypes(req types.SearchAllowanceTypesRequest) results.Result {

@@ -95,19 +95,33 @@ func (b *allowanceBuilder) BuildSearchMonthlyAllowancesQuery(req types.SearchMon
 		q = q.Where("monthly_allowances.user_id = ?", *req.TargetUserID)
 		c = c.Where("user_id = ?", *req.TargetUserID)
 	}
-	if req.TargetYear != nil {
-		q = q.Where("monthly_allowances.target_year = ?", *req.TargetYear)
-		c = c.Where("target_year = ?", *req.TargetYear)
+	var from, to *time.Time
+	if req.EffectiveFrom != nil {
+		v, err := time.Parse(time.DateOnly, *req.EffectiveFrom)
+		if err != nil {
+			return nil, nil, results.BadRequest("INVALID_EFFECTIVE_FROM", "検索開始日が正しくありません", nil)
+		}
+		from = &v
+		q = q.Where("(monthly_allowances.effective_to IS NULL OR monthly_allowances.effective_to >= ?)", v.Format(time.DateOnly))
+		c = c.Where("(effective_to IS NULL OR effective_to >= ?)", v.Format(time.DateOnly))
 	}
-	if req.TargetMonth != nil {
-		q = q.Where("monthly_allowances.target_month = ?", *req.TargetMonth)
-		c = c.Where("target_month = ?", *req.TargetMonth)
+	if req.EffectiveTo != nil {
+		v, err := time.Parse(time.DateOnly, *req.EffectiveTo)
+		if err != nil {
+			return nil, nil, results.BadRequest("INVALID_EFFECTIVE_TO", "検索終了日が正しくありません", nil)
+		}
+		to = &v
+		q = q.Where("monthly_allowances.effective_from <= ?", v.Format(time.DateOnly))
+		c = c.Where("effective_from <= ?", v.Format(time.DateOnly))
+	}
+	if from != nil && to != nil && to.Before(*from) {
+		return nil, nil, results.BadRequest("INVALID_EFFECTIVE_PERIOD", "検索終了日は開始日以降にしてください", nil)
 	}
 	if req.AllowanceTypeID != nil {
 		q = q.Where("monthly_allowances.allowance_type_id = ?", *req.AllowanceTypeID)
 		c = c.Where("allowance_type_id = ?", *req.AllowanceTypeID)
 	}
-	q = q.Order("target_year DESC").Order("target_month DESC").Order("allowance_types.display_order ASC").Order("monthly_allowances.id ASC").Offset(req.Offset).Limit(req.Limit)
+	q = q.Order("monthly_allowances.effective_from DESC").Order("allowance_types.display_order ASC").Order("monthly_allowances.id ASC").Offset(req.Offset).Limit(req.Limit)
 	return q, c, results.OK(nil, "BUILD_SEARCH_MONTHLY_ALLOWANCES_SUCCESS", "", nil)
 }
 func (b *allowanceBuilder) BuildFindMonthlyAllowanceByIDQuery(id uint) (*gorm.DB, results.Result) {
@@ -116,15 +130,9 @@ func (b *allowanceBuilder) BuildFindMonthlyAllowanceByIDQuery(id uint) (*gorm.DB
 	}
 	return b.db.Model(&models.MonthlyAllowance{}).Where("id = ?", id).Where("is_deleted = ?", false), results.OK(nil, "BUILD_FIND_MONTHLY_ALLOWANCE_SUCCESS", "", nil)
 }
-func validateMonthly(userID uint, year, month int, typeID uint, amount int) results.Result {
+func validateMonthly(userID uint, typeID uint, amount int) results.Result {
 	if userID == 0 {
 		return results.BadRequest("EMPTY_TARGET_USER_ID", "対象ユーザーが指定されていません", nil)
-	}
-	if year < 2000 || year > 2100 {
-		return results.BadRequest("INVALID_TARGET_YEAR", "対象年が正しくありません", nil)
-	}
-	if month < 1 || month > 12 {
-		return results.BadRequest("INVALID_TARGET_MONTH", "対象月が正しくありません", nil)
 	}
 	if typeID == 0 {
 		return results.BadRequest("EMPTY_ALLOWANCE_TYPE_ID", "手当種別が指定されていません", nil)
@@ -134,19 +142,42 @@ func validateMonthly(userID uint, year, month int, typeID uint, amount int) resu
 	}
 	return results.OK(nil, "VALID", "", nil)
 }
+func parseMonthlyAllowancePeriod(start string, end *string) (time.Time, *time.Time, results.Result) {
+	from, err := time.Parse(time.DateOnly, start)
+	if err != nil || from.Year() < 2000 || from.Year() > 2100 {
+		return time.Time{}, nil, results.BadRequest("INVALID_EFFECTIVE_FROM", "適用開始日が正しくありません", nil)
+	}
+	var to *time.Time
+	if end != nil && strings.TrimSpace(*end) != "" {
+		v, err := time.Parse(time.DateOnly, *end)
+		if err != nil || v.Year() > 2100 || v.Before(from) {
+			return time.Time{}, nil, results.BadRequest("INVALID_EFFECTIVE_TO", "適用終了日は開始日以降の正しい日付を入力してください", nil)
+		}
+		to = &v
+	}
+	return from, to, results.OK(nil, "VALID", "", nil)
+}
 func (b *allowanceBuilder) BuildCreateMonthlyAllowanceModel(req types.CreateMonthlyAllowanceRequest) (models.MonthlyAllowance, results.Result) {
-	if r := validateMonthly(req.TargetUserID, req.TargetYear, req.TargetMonth, req.AllowanceTypeID, req.Amount); r.Error {
+	if r := validateMonthly(req.TargetUserID, req.AllowanceTypeID, req.Amount); r.Error {
 		return models.MonthlyAllowance{}, r
 	}
-	return models.MonthlyAllowance{UserID: req.TargetUserID, TargetYear: req.TargetYear, TargetMonth: req.TargetMonth, AllowanceTypeID: req.AllowanceTypeID, Amount: req.Amount, Memo: strings.TrimSpace(req.Memo)}, results.OK(nil, "BUILD_CREATE_MONTHLY_ALLOWANCE_SUCCESS", "", nil)
+	from, to, r := parseMonthlyAllowancePeriod(req.EffectiveFrom, req.EffectiveTo)
+	if r.Error {
+		return models.MonthlyAllowance{}, r
+	}
+	return models.MonthlyAllowance{UserID: req.TargetUserID, EffectiveFrom: from, EffectiveTo: to, AllowanceTypeID: req.AllowanceTypeID, Amount: req.Amount, Memo: strings.TrimSpace(req.Memo)}, results.OK(nil, "BUILD_CREATE_MONTHLY_ALLOWANCE_SUCCESS", "", nil)
 }
 func (b *allowanceBuilder) BuildUpdateMonthlyAllowanceModel(m models.MonthlyAllowance, req types.UpdateMonthlyAllowanceRequest) (models.MonthlyAllowance, results.Result) {
-	if r := validateMonthly(req.TargetUserID, req.TargetYear, req.TargetMonth, req.AllowanceTypeID, req.Amount); r.Error {
+	if r := validateMonthly(req.TargetUserID, req.AllowanceTypeID, req.Amount); r.Error {
+		return models.MonthlyAllowance{}, r
+	}
+	from, to, r := parseMonthlyAllowancePeriod(req.EffectiveFrom, req.EffectiveTo)
+	if r.Error {
 		return models.MonthlyAllowance{}, r
 	}
 	m.UserID = req.TargetUserID
-	m.TargetYear = req.TargetYear
-	m.TargetMonth = req.TargetMonth
+	m.EffectiveFrom = from
+	m.EffectiveTo = to
 	m.AllowanceTypeID = req.AllowanceTypeID
 	m.Amount = req.Amount
 	m.Memo = strings.TrimSpace(req.Memo)

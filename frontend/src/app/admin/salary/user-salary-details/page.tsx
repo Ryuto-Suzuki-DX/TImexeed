@@ -43,14 +43,12 @@ type UserSalaryDetailForm = {
 
 type MonthlyAllowanceForm = {
   monthlyAllowanceId: number | null;
-  targetYear: string;
-  targetMonth: string;
+  effectiveFrom: string;
+  effectiveTo: string;
   allowanceTypeId: string;
   amount: string;
   memo: string;
 };
-
-const now = new Date();
 
 const initialSalaryForm: UserSalaryDetailForm = {
   userSalaryDetailId: null,
@@ -64,8 +62,8 @@ const initialSalaryForm: UserSalaryDetailForm = {
 
 const initialAllowanceForm: MonthlyAllowanceForm = {
   monthlyAllowanceId: null,
-  targetYear: String(now.getFullYear()),
-  targetMonth: String(now.getMonth() + 1),
+  effectiveFrom: "",
+  effectiveTo: "",
   allowanceTypeId: "",
   amount: "0",
   memo: "",
@@ -115,8 +113,8 @@ function toSalaryForm(detail: UserSalaryDetailResponse): UserSalaryDetailForm {
 function toAllowanceForm(detail: MonthlyAllowanceResponse): MonthlyAllowanceForm {
   return {
     monthlyAllowanceId: detail.id,
-    targetYear: String(detail.targetYear),
-    targetMonth: String(detail.targetMonth),
+    effectiveFrom: toDateInputValue(detail.effectiveFrom),
+    effectiveTo: toDateInputValue(detail.effectiveTo),
     allowanceTypeId: String(detail.allowanceTypeId),
     amount: String(detail.amount),
     memo: detail.memo,
@@ -220,8 +218,8 @@ export default function AdminUserSalaryDetailsPage() {
     ) => {
       const result = await searchMonthlyAllowances({
         targetUserId,
-        targetYear: null,
-        targetMonth: null,
+        effectiveFrom: null,
+        effectiveTo: null,
         allowanceTypeId: null,
         includeDeleted,
         offset: nextOffset,
@@ -414,18 +412,16 @@ export default function AdminUserSalaryDetailsPage() {
       return false;
     }
 
-    const year = Number(allowanceForm.targetYear);
-    const month = Number(allowanceForm.targetMonth);
     const allowanceTypeId = Number(allowanceForm.allowanceTypeId);
     const amount = toNumberValue(allowanceForm.amount);
 
-    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
-      setPageMessage("対象年を正しく入力してください。");
+    if (!allowanceForm.effectiveFrom) {
+      setPageMessage("適用開始日を入力してください。");
       setPageMessageVariant("error");
       return false;
     }
-    if (!Number.isInteger(month) || month < 1 || month > 12) {
-      setPageMessage("対象月を1～12で入力してください。");
+    if (allowanceForm.effectiveTo && allowanceForm.effectiveTo < allowanceForm.effectiveFrom) {
+      setPageMessage("適用終了日は開始日以降にしてください。");
       setPageMessageVariant("error");
       return false;
     }
@@ -449,8 +445,8 @@ export default function AdminUserSalaryDetailsPage() {
     setIsPageLoading(true);
     const commonRequest = {
       targetUserId: selectedUser.id,
-      targetYear: Number(allowanceForm.targetYear),
-      targetMonth: Number(allowanceForm.targetMonth),
+      effectiveFrom: allowanceForm.effectiveFrom,
+      effectiveTo: allowanceForm.effectiveTo || null,
       allowanceTypeId: Number(allowanceForm.allowanceTypeId),
       amount: toNumberValue(allowanceForm.amount),
       memo: allowanceForm.memo,
@@ -499,7 +495,7 @@ export default function AdminUserSalaryDetailsPage() {
 
   const handleDeleteMonthlyAllowance = async (detail: MonthlyAllowanceResponse) => {
     if (!selectedUser || detail.isDeleted) return;
-    if (!window.confirm(`${detail.targetYear}年${detail.targetMonth}月の「${detail.allowanceTypeName}」を削除しますか？`)) return;
+    if (!window.confirm(`${formatDate(detail.effectiveFrom)} ～ ${detail.effectiveTo ? formatDate(detail.effectiveTo) : "無期限"}の「${detail.allowanceTypeName}」を削除しますか？`)) return;
 
     setIsPageLoading(true);
     const result = await deleteMonthlyAllowance({ monthlyAllowanceId: detail.id });
@@ -766,7 +762,7 @@ export default function AdminUserSalaryDetailsPage() {
               <div className={styles.sectionHeader}>
                 <div>
                   <h2 className={styles.sectionTitle}>月次手当</h2>
-                  <p className={styles.sectionDescription}>対象年月、手当種別、金額、メモを明細単位で登録します。</p>
+                  <p className={styles.sectionDescription}>適用期間、手当種別、金額、メモを登録します。終了日が空欄の場合は無期限です。</p>
                 </div>
               </div>
 
@@ -780,34 +776,33 @@ export default function AdminUserSalaryDetailsPage() {
 
                 <div className={styles.formGrid}>
                   <label className={styles.field}>
-                    <span className={styles.fieldLabel}>対象年</span>
+                    <span className={styles.fieldLabel}>適用開始日</span>
                     <input
                       className={styles.input}
-                      type="number"
-                      min="2000"
-                      max="2100"
-                      value={allowanceForm.targetYear}
+                      type="date"
+                      min="2000-01-01"
+                      max="2100-12-31"
+                      value={allowanceForm.effectiveFrom}
                       onChange={(event) =>
-                        setAllowanceForm((current) => ({ ...current, targetYear: event.target.value }))
+                        setAllowanceForm((current) => ({ ...current, effectiveFrom: event.target.value }))
                       }
                       disabled={!selectedUser}
                     />
                   </label>
 
                   <label className={styles.field}>
-                    <span className={styles.fieldLabel}>対象月</span>
-                    <select
+                    <span className={styles.fieldLabel}>適用終了日（任意）</span>
+                    <input
                       className={styles.input}
-                      value={allowanceForm.targetMonth}
+                      type="date"
+                      min={allowanceForm.effectiveFrom || "2000-01-01"}
+                      max="2100-12-31"
+                      value={allowanceForm.effectiveTo}
                       onChange={(event) =>
-                        setAllowanceForm((current) => ({ ...current, targetMonth: event.target.value }))
+                        setAllowanceForm((current) => ({ ...current, effectiveTo: event.target.value }))
                       }
                       disabled={!selectedUser}
-                    >
-                      {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
-                        <option key={month} value={month}>{month}月</option>
-                      ))}
-                    </select>
+                    />
                   </label>
 
                   <label className={styles.fieldWide}>
@@ -885,7 +880,10 @@ export default function AdminUserSalaryDetailsPage() {
                   <article key={detail.id} className={`${styles.recordRow} ${detail.isDeleted ? styles.deletedRow : ""}`}>
                     <div>
                       <p className={styles.recordTitle}>
-                        {detail.targetYear}年{detail.targetMonth}月 / {detail.allowanceTypeName}
+                        {detail.allowanceTypeName}
+                      </p>
+                      <p className={styles.recordMeta}>
+                        適用期間：{formatDate(detail.effectiveFrom)} ～ {detail.effectiveTo ? formatDate(detail.effectiveTo) : "無期限"}
                       </p>
                       <p className={styles.recordMeta}>
                         {formatAmount(detail.amount)} / メモ：{detail.memo || "-"}

@@ -465,8 +465,8 @@ func (repository *monthlyAttendanceSummaryExportRepository) FindAllowanceTypesFo
 		Select("allowance_type_id").
 		Where("is_deleted = false").
 		Where("user_id IN ?", userIDs).
-		Where("target_year = ?", targetYear).
-		Where("target_month = ?", targetMonth)
+		Where("effective_from <= ?", time.Date(targetYear, time.Month(targetMonth)+1, 0, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)).
+		Where("(effective_to IS NULL OR effective_to >= ?)", time.Date(targetYear, time.Month(targetMonth), 1, 0, 0, 0, 0, time.UTC).Format(time.DateOnly))
 
 	var allowanceTypes []models.AllowanceType
 	if err := repository.db.
@@ -516,8 +516,8 @@ func (repository *monthlyAttendanceSummaryExportRepository) FindMonthlyAllowance
 	if err := repository.db.
 		Where("is_deleted = false").
 		Where("user_id IN ?", userIDs).
-		Where("target_year = ?", targetYear).
-		Where("target_month = ?", targetMonth).
+		Where("effective_from <= ?", time.Date(targetYear, time.Month(targetMonth)+1, 0, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)).
+		Where("(effective_to IS NULL OR effective_to >= ?)", time.Date(targetYear, time.Month(targetMonth), 1, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)).
 		Order("user_id ASC, allowance_type_id ASC, id ASC").
 		Find(&monthlyAllowances).Error; err != nil {
 		return nil, results.BadRequest(

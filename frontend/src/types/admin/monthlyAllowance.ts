@@ -1,13 +1,13 @@
 /*
  * 管理者 月次手当
  *
- * ユーザーごと・対象年月ごとの手当明細を管理する。
+ * ユーザーごと・適用期間ごとの手当明細を管理する。
  */
 
 export type SearchMonthlyAllowancesRequest = {
   targetUserId: number | null;
-  targetYear: number | null;
-  targetMonth: number | null;
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
   allowanceTypeId: number | null;
   includeDeleted: boolean;
   offset: number;
@@ -20,8 +20,8 @@ export type MonthlyAllowanceDetailRequest = {
 
 export type CreateMonthlyAllowanceRequest = {
   targetUserId: number;
-  targetYear: number;
-  targetMonth: number;
+  effectiveFrom: string;
+  effectiveTo: string | null;
   allowanceTypeId: number;
   amount: number;
   memo: string;
@@ -30,8 +30,8 @@ export type CreateMonthlyAllowanceRequest = {
 export type UpdateMonthlyAllowanceRequest = {
   monthlyAllowanceId: number;
   targetUserId: number;
-  targetYear: number;
-  targetMonth: number;
+  effectiveFrom: string;
+  effectiveTo: string | null;
   allowanceTypeId: number;
   amount: number;
   memo: string;
@@ -44,8 +44,8 @@ export type DeleteMonthlyAllowanceRequest = {
 export type MonthlyAllowanceResponse = {
   id: number;
   userId: number;
-  targetYear: number;
-  targetMonth: number;
+  effectiveFrom: string;
+  effectiveTo: string | null;
   allowanceTypeId: number;
   allowanceTypeName: string;
   amount: number;
