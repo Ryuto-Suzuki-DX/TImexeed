@@ -140,6 +140,7 @@ func toAttendanceDayResponse(attendanceDay models.AttendanceDay) types.Attendanc
 
 		PlanAttendanceTypeID: attendanceDay.PlanAttendanceTypeID,
 		ActualWorkStatus:     attendanceDay.ActualWorkStatus,
+		Comment:              attendanceDay.Comment,
 
 		PlanStartAt:   attendanceDay.PlanStartAt,
 		PlanEndAt:     attendanceDay.PlanEndAt,
@@ -378,6 +379,15 @@ func (service *attendanceDayService) UpdateAttendanceDay(
 		return actualWorkStatusResult
 	}
 
+	if attendanceType.Code == "PRE_EMPLOYMENT" {
+		if req.ScheduledWorkMinutes == nil || *req.ScheduledWorkMinutes <= 0 || *req.ScheduledWorkMinutes >= 1440 {
+			return results.BadRequest("PRE_EMPLOYMENT_SCHEDULE_REQUIRED", req.WorkDate+" の入社前の所定労働時間を入力してください（0時間超、24時間未満）。", nil)
+		}
+		actualWorkStatus = constants.ActualWorkStatusNormal
+		req.ActualStartAt = nil
+		req.ActualEndAt = nil
+		req.RemoteWorkAllowanceFlag = false
+	}
 	var planStartAt *time.Time
 	var planEndAt *time.Time
 	var actualStartAt *time.Time

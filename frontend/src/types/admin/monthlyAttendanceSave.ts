@@ -29,6 +29,7 @@ export type UpdateMonthlyAttendanceSaveDayRequest = {
 
   planAttendanceTypeId: number;
   actualWorkStatus: string | null;
+  comment: string;
 
   commonStartAt: string | null;
   commonEndAt: string | null;

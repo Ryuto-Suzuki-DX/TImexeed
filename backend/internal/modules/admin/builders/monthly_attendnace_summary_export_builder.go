@@ -215,6 +215,8 @@ func (builder *monthlyAttendanceSummaryExportBuilder) buildHeader(
 		"警告内容",
 		"休憩不整合件数",
 		"時刻不整合件数",
+		"入社前日数",
+		"入社前控除時間_分",
 	)
 
 	return header
@@ -320,6 +322,8 @@ func (builder *monthlyAttendanceSummaryExportBuilder) buildRecord(
 		row.Warnings,
 		intToString(row.InvalidBreakCount),
 		intToString(row.InvalidTimeCount),
+		calcIntToString(calculated, row.PreEmploymentDays),
+		calcIntToString(calculated, row.PreEmploymentMinutes),
 	)
 
 	return record
@@ -539,6 +543,7 @@ func isExcelDurationHeader(headerName string) bool {
 		"深夜労働時間":   true,
 		"休日労働時間":   true,
 		"有給換算時間":   true,
+		"入社前控除時間":  true,
 		"欠勤控除時間":   true,
 		"病欠控除時間":   true,
 		"遅刻控除時間":   true,

@@ -166,6 +166,8 @@ type MonthlyAttendanceSummaryCsvRow struct {
 	PlannedHolidayDays       int `json:"plannedHolidayDays"`
 	PaidLeaveDays            int `json:"paidLeaveDays"`
 	HalfPaidLeaveDays        int `json:"halfPaidLeaveDays"`
+	PreEmploymentDays        int `json:"preEmploymentDays"`
+	PreEmploymentMinutes     int `json:"preEmploymentMinutes"`
 	AbsenceDays              int `json:"absenceDays"`
 	SickLeaveDays            int `json:"sickLeaveDays"`
 	HolidayWorkDays          int `json:"holidayWorkDays"`
@@ -420,6 +422,7 @@ const MonthlyAttendanceSummaryOperationRateJudgeUnder80 = "80%未満"
  * 既存の月次集計行とは分離し、日別明細Excel専用で使用する。
  */
 type MonthlyAttendanceDailyDetailRow struct {
+	Comment              string
 	WorkDate             string
 	Weekday              string
 	PlanAttendanceType   string

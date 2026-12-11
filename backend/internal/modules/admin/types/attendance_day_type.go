@@ -41,6 +41,7 @@ type AttendanceDayResponse struct {
 
 	PlanAttendanceTypeID uint   `json:"planAttendanceTypeId"`
 	ActualWorkStatus     string `json:"actualWorkStatus"`
+	Comment              string `json:"comment"`
 
 	PlanStartAt   *time.Time `json:"planStartAt"`
 	PlanEndAt     *time.Time `json:"planEndAt"`
@@ -74,6 +75,7 @@ type UpdateAttendanceDayRequest struct {
 
 	PlanAttendanceTypeID uint    `json:"planAttendanceTypeId"`
 	ActualWorkStatus     *string `json:"actualWorkStatus"`
+	Comment              string  `json:"comment"`
 
 	CommonStartAt *string `json:"commonStartAt"`
 	CommonEndAt   *string `json:"commonEndAt"`

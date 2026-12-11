@@ -2,6 +2,7 @@ package seeders
 
 import (
 	"errors"
+	"time"
 
 	"timexeed/backend/internal/models"
 	"timexeed/backend/internal/utils"
@@ -171,6 +172,16 @@ func createAttendanceTypeIfNotExists(db *gorm.DB, seed SeedAttendanceType) error
 		IsDeleted:            false,
 	}
 
+	if seed.Code == "PRE_EMPLOYMENT" {
+		return db.Model(&models.AttendanceType{}).Create(map[string]interface{}{
+			"code": seed.Code, "name": seed.Name, "category": seed.Category,
+			"is_worked": false, "requires_request": false, "sync_plan_actual": false,
+			"allow_actual_time_input": false, "allow_break_input": false, "allow_transport_input": false,
+			"allow_late_flag": false, "allow_early_leave_flag": false, "allow_absence_flag": false, "allow_sick_leave_flag": false,
+			"display_order": seed.DisplayOrder, "is_active": true, "is_deleted": false,
+			"created_at": time.Now(), "updated_at": time.Now(),
+		}).Error
+	}
 	return db.Create(&attendanceType).Error
 }
 

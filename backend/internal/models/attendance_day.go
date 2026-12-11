@@ -106,6 +106,8 @@ type AttendanceDay struct {
 	// 他の派遣会社に勤めていて、且つ在宅勤務の場合に従業員が選択する。
 	RemoteWorkAllowanceFlag bool `gorm:"not null;default:false" json:"remoteWorkAllowanceFlag"`
 
+	Comment string `gorm:"type:text;not null;default:''" json:"comment"`
+
 	// 論理削除フラグ
 	IsDeleted bool `gorm:"not null;default:false" json:"isDeleted"`
 

@@ -151,6 +151,7 @@ func (repository *attendanceDayRepository) SaveAttendanceDay(attendanceDay model
 		"work_date":                  attendanceDay.WorkDate,
 		"plan_attendance_type_id":    attendanceDay.PlanAttendanceTypeID,
 		"actual_work_status":         attendanceDay.ActualWorkStatus,
+		"comment":                    attendanceDay.Comment,
 		"plan_start_at":              attendanceDay.PlanStartAt,
 		"plan_end_at":                attendanceDay.PlanEndAt,
 		"actual_start_at":            attendanceDay.ActualStartAt,

@@ -205,6 +205,7 @@ var attendanceTypes = []SeedAttendanceType{
 		DisplayOrder:         10,
 		IsActive:             true,
 	},
+	{Code: "PRE_EMPLOYMENT", Name: "入社前", Category: "PRE_EMPLOYMENT", DisplayOrder: 11, IsActive: true},
 }
 
 /*

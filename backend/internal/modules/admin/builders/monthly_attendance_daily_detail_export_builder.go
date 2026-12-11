@@ -209,7 +209,7 @@ func (builder *monthlyAttendanceSummaryExportBuilder) buildDailyDetailUserSheet(
 		{Value: "拘束時間", StyleID: 2}, {Value: "休憩合計", StyleID: 2}, {Value: "休憩詳細", StyleID: 2},
 		{Value: "実働時間", StyleID: 2}, {Value: "所定内", StyleID: 2}, {Value: "残業", StyleID: 2},
 		{Value: "深夜", StyleID: 2}, {Value: "休日労働", StyleID: 2}, {Value: "遅刻", StyleID: 2},
-		{Value: "早退", StyleID: 2}, {Value: "交通費", StyleID: 2}, {Value: "警告・備考", StyleID: 2},
+		{Value: "早退", StyleID: 2}, {Value: "交通費", StyleID: 2}, {Value: "警告・備考", StyleID: 2}, {Value: "コメント", StyleID: 2},
 	})
 
 	totalScheduled := 0
@@ -253,6 +253,7 @@ func (builder *monthlyAttendanceSummaryExportBuilder) buildDailyDetailUserSheet(
 			{Value: excelMinutes(row.EarlyLeaveMinutes), StyleID: bodyStyle},
 			{Value: strconv.Itoa(row.TransportAmount), StyleID: 6, Number: true},
 			{Value: row.Warnings, StyleID: bodyStyle},
+			{Value: row.Comment, StyleID: bodyStyle},
 		})
 		totalScheduled += row.ScheduledWorkMinutes
 		totalGross += row.GrossWorkMinutes
@@ -345,7 +346,7 @@ func buildDailyDetailWorksheetXML(sheet dailyDetailSheetDefinition) string {
 	builder.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`)
 	builder.WriteString(`<sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`)
 	builder.WriteString(`<cols>`)
-	widths := []float64{12, 5, 16, 14, 10, 10, 10, 10, 11, 11, 11, 32, 11, 11, 11, 11, 11, 10, 10, 12, 42}
+	widths := []float64{12, 5, 16, 14, 10, 10, 10, 10, 11, 11, 11, 32, 11, 11, 11, 11, 11, 10, 10, 12, 42, 42}
 	for index, width := range widths {
 		builder.WriteString(fmt.Sprintf(`<col min="%d" max="%d" width="%.1f" customWidth="1"/>`, index+1, index+1, width))
 	}
@@ -374,7 +375,7 @@ func buildDailyDetailWorksheetXML(sheet dailyDetailSheetDefinition) string {
 	if sheet.Name == "全体一覧" {
 		builder.WriteString(`<autoFilter ref="A2:L2"/>`)
 	} else {
-		builder.WriteString(`<autoFilter ref="A4:U4"/>`)
+		builder.WriteString(`<autoFilter ref="A4:V4"/>`)
 	}
 	builder.WriteString(`</worksheet>`)
 	return builder.String()

@@ -562,6 +562,11 @@ func (service *monthlyAttendanceRequestService) SubmitMonthlyAttendanceRequest(
 
 	// 未申請の場合は新規作成する
 	if findResult.Error && findResult.Code == "MONTHLY_ATTENDANCE_REQUEST_NOT_FOUND" {
+		commentResult := service.monthlyAttendanceRequestRepository.ValidateDailyComments(userID, req.TargetYear, req.TargetMonth)
+		if commentResult.Error {
+			return commentResult
+		}
+
 		monthlyAttendanceRequest, buildCreateResult := service.monthlyAttendanceRequestBuilder.BuildCreateMonthlyAttendanceRequestModel(
 			userID,
 			req,
@@ -638,6 +643,11 @@ func (service *monthlyAttendanceRequestService) SubmitMonthlyAttendanceRequest(
 	// 否認済み、取り下げ済みの場合は再申請する
 	if currentMonthlyAttendanceRequest.Status == "REJECTED" ||
 		currentMonthlyAttendanceRequest.Status == "CANCELED" {
+		commentResult := service.monthlyAttendanceRequestRepository.ValidateDailyComments(userID, req.TargetYear, req.TargetMonth)
+		if commentResult.Error {
+			return commentResult
+		}
+
 		monthlyAttendanceRequest, buildUpdateResult := service.monthlyAttendanceRequestBuilder.BuildResubmitMonthlyAttendanceRequestModel(
 			currentMonthlyAttendanceRequest,
 			req,

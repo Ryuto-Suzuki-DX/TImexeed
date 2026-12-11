@@ -637,3 +637,7 @@
     grid-template-columns: 62px 62px 62px 54px minmax(70px, 1fr) 38px;
   }
 }
+.commentPreview { border: 1px solid #d1d5db; border-radius: 4px; padding: 6px; background: #fff; color: #374151; text-align: left; width: 100%; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.commentOverlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
+.commentDialog { background: white; color: #222; padding: 20px; border-radius: 8px; width: min(90vw, 540px); display: flex; flex-direction: column; gap: 12px; }
+.commentDialog textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }

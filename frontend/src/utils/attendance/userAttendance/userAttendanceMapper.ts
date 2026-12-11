@@ -86,6 +86,7 @@ export function buildBlankAttendanceViewRows(
 
       planAttendanceTypeId: 0,
       actualWorkStatus: ACTUAL_WORK_STATUS_NORMAL,
+      comment: "",
 
       commonStartTime: "",
       commonEndTime: "",
@@ -133,6 +134,7 @@ export function resetAttendanceViewRow(row: AttendanceViewRow): AttendanceViewRo
 
     planAttendanceTypeId: 0,
     actualWorkStatus: ACTUAL_WORK_STATUS_NORMAL,
+    comment: "",
 
     commonStartTime: "",
     commonEndTime: "",
@@ -174,6 +176,7 @@ export function applyAttendanceDayToViewRow(
 
     planAttendanceTypeId: attendanceDay.planAttendanceTypeId,
     actualWorkStatus: attendanceDay.actualWorkStatus || ACTUAL_WORK_STATUS_NORMAL,
+    comment: attendanceDay.comment ?? "",
 
     commonStartTime: toTimeText(attendanceDay.planStartAt),
     commonEndTime: toTimeText(attendanceDay.planEndAt),
@@ -506,6 +509,7 @@ export function buildUpdateMonthlyAttendanceSaveDayRequest(
 
       planAttendanceTypeId: 0,
       actualWorkStatus: null,
+      comment: "",
 
       commonStartAt: null,
       commonEndAt: null,
@@ -540,6 +544,7 @@ export function buildUpdateMonthlyAttendanceSaveDayRequest(
 
       planAttendanceTypeId: row.planAttendanceTypeId,
       actualWorkStatus: ACTUAL_WORK_STATUS_NORMAL,
+      comment: row.comment,
 
       commonStartAt: null,
       commonEndAt: null,
@@ -572,6 +577,7 @@ export function buildUpdateMonthlyAttendanceSaveDayRequest(
 
       planAttendanceTypeId: row.planAttendanceTypeId,
       actualWorkStatus: row.actualWorkStatus || ACTUAL_WORK_STATUS_NORMAL,
+      comment: row.comment,
 
       commonStartAt: null,
       commonEndAt: null,
@@ -599,13 +605,15 @@ export function buildUpdateMonthlyAttendanceSaveDayRequest(
    * 遅刻/早退/欠勤/病欠の旧フラグは送らない。
    */
   const planEndUsesNextDay = shouldUseNextDay(row.planStartTime, row.planEndTime);
+  const isPreEmployment = selectedPlanType.code === "PRE_EMPLOYMENT";
   const actualEndUsesNextDay = shouldUseNextDay(row.actualStartTime, row.actualEndTime);
 
   return {
     workDate: row.workDate,
 
     planAttendanceTypeId: row.planAttendanceTypeId,
-    actualWorkStatus: row.actualWorkStatus || ACTUAL_WORK_STATUS_NORMAL,
+    actualWorkStatus: isPreEmployment ? ACTUAL_WORK_STATUS_NORMAL : row.actualWorkStatus || ACTUAL_WORK_STATUS_NORMAL,
+    comment: row.comment,
 
     commonStartAt: null,
     commonEndAt: null,
@@ -613,16 +621,16 @@ export function buildUpdateMonthlyAttendanceSaveDayRequest(
     planStartAt: toRfc3339(row.workDate, row.planStartTime, false),
     planEndAt: toRfc3339(row.workDate, row.planEndTime, planEndUsesNextDay),
 
-    actualStartAt: toRfc3339(row.workDate, row.actualStartTime, false),
-    actualEndAt: toRfc3339(row.workDate, row.actualEndTime, actualEndUsesNextDay),
+    actualStartAt: isPreEmployment ? null : toRfc3339(row.workDate, row.actualStartTime, false),
+    actualEndAt: isPreEmployment ? null : toRfc3339(row.workDate, row.actualEndTime, actualEndUsesNextDay),
 
     scheduledWorkMinutes: toScheduledWorkMinutes(row.scheduledWorkMinutes),
 
-    remoteWorkAllowanceFlag: row.remoteWorkAllowanceFlag,
+    remoteWorkAllowanceFlag: isPreEmployment ? false : row.remoteWorkAllowanceFlag,
 
-    transportExpenses,
+    transportExpenses: isPreEmployment ? [] : transportExpenses,
 
-    breaks,
+    breaks: isPreEmployment ? [] : breaks,
   };
 }
 

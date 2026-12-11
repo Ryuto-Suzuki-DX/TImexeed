@@ -1,6 +1,8 @@
 package services
 
 import (
+	"strings"
+	"timexeed/backend/internal/constants"
 	"timexeed/backend/internal/modules/user/types"
 	"timexeed/backend/internal/results"
 )
@@ -121,9 +123,28 @@ func (service *monthlyAttendanceSaveService) UpdateMonthlyAttendance(
 		)
 	}
 
-	paidLeaveAttendanceTypeIDs, paidLeaveTypeResult := service.loadPaidLeaveAttendanceTypeIDMap()
+	paidLeaveAttendanceTypeIDs, preEmploymentIDs, holidayIDs, paidLeaveTypeResult := service.loadPaidLeaveAttendanceTypeIDMap()
 	if paidLeaveTypeResult.Error {
 		return paidLeaveTypeResult
+	}
+	// Validate new requirements before any writes, including commuter passes.
+	for i := range req.AttendanceDays {
+		d := &req.AttendanceDays[i]
+		if preEmploymentIDs[d.PlanAttendanceTypeID] {
+			if d.ScheduledWorkMinutes == nil || *d.ScheduledWorkMinutes <= 0 || *d.ScheduledWorkMinutes >= 1440 {
+				return results.BadRequest("PRE_EMPLOYMENT_SCHEDULE_REQUIRED", d.WorkDate+" の入社前の所定労働時間を入力してください（0時間超、24時間未満）。", nil)
+			}
+			normal := constants.ActualWorkStatusNormal
+			d.ActualWorkStatus = &normal
+			d.ActualStartAt = nil
+			d.ActualEndAt = nil
+			d.RemoteWorkAllowanceFlag = false
+			d.Breaks = nil
+			d.TransportExpenses = nil
+		}
+		if d.PlanAttendanceTypeID != 0 && !holidayIDs[d.PlanAttendanceTypeID] && d.ActualWorkStatus != nil && constants.RequiresAttendanceComment(*d.ActualWorkStatus) && strings.TrimSpace(d.Comment) == "" {
+			return results.BadRequest("ATTENDANCE_COMMENT_REQUIRED", d.WorkDate+" の遅刻・早退・欠勤のコメントを入力してください。", nil)
+		}
 	}
 
 	paidLeaveCheckResult := service.paidLeaveService.ValidateMonthlyAttendancePaidLeaveBalance(
@@ -313,6 +334,7 @@ func (service *monthlyAttendanceSaveService) UpdateMonthlyAttendance(
 
 				PlanAttendanceTypeID: attendanceDayReq.PlanAttendanceTypeID,
 				ActualWorkStatus:     attendanceDayReq.ActualWorkStatus,
+				Comment:              attendanceDayReq.Comment,
 
 				CommonStartAt: attendanceDayReq.CommonStartAt,
 				CommonEndAt:   attendanceDayReq.CommonEndAt,
@@ -469,15 +491,15 @@ func (service *monthlyAttendanceSaveService) UpdateMonthlyAttendance(
 	)
 }
 
-func (service *monthlyAttendanceSaveService) loadPaidLeaveAttendanceTypeIDMap() (map[uint]bool, results.Result) {
+func (service *monthlyAttendanceSaveService) loadPaidLeaveAttendanceTypeIDMap() (map[uint]bool, map[uint]bool, map[uint]bool, results.Result) {
 	searchAttendanceTypesResult := service.attendanceTypeService.SearchAttendanceTypes(types.SearchAttendanceTypesRequest{})
 	if searchAttendanceTypesResult.Error {
-		return nil, searchAttendanceTypesResult
+		return nil, nil, nil, searchAttendanceTypesResult
 	}
 
 	searchAttendanceTypesResponse, ok := searchAttendanceTypesResult.Data.(types.SearchAttendanceTypesResponse)
 	if !ok {
-		return nil, results.InternalServerError(
+		return nil, nil, nil, results.InternalServerError(
 			"UPDATE_MONTHLY_ATTENDANCE_INVALID_ATTENDANCE_TYPE_SEARCH_RESPONSE",
 			"勤務区分マスタ検索結果の形式が正しくありません",
 			nil,
@@ -486,14 +508,24 @@ func (service *monthlyAttendanceSaveService) loadPaidLeaveAttendanceTypeIDMap() 
 
 	paidLeaveAttendanceTypeIDs := buildPaidLeaveAttendanceTypeIDMap(searchAttendanceTypesResponse.AttendanceTypes)
 	if len(paidLeaveAttendanceTypeIDs) == 0 {
-		return nil, results.InternalServerError(
+		return nil, nil, nil, results.InternalServerError(
 			"UPDATE_MONTHLY_ATTENDANCE_PAID_LEAVE_TYPE_NOT_FOUND",
 			"有給の勤務区分が見つかりません",
 			nil,
 		)
 	}
 
-	return paidLeaveAttendanceTypeIDs, results.OK(
+	preEmploymentIDs := map[uint]bool{}
+	holidayIDs := map[uint]bool{}
+	for _, t := range searchAttendanceTypesResponse.AttendanceTypes {
+		if t.Code == "PRE_EMPLOYMENT" {
+			preEmploymentIDs[t.ID] = true
+		}
+		if t.Code == "HOLIDAY" || t.SyncPlanActual {
+			holidayIDs[t.ID] = true
+		}
+	}
+	return paidLeaveAttendanceTypeIDs, preEmploymentIDs, holidayIDs, results.OK(
 		nil,
 		"LOAD_PAID_LEAVE_ATTENDANCE_TYPE_ID_MAP_SUCCESS",
 		"",

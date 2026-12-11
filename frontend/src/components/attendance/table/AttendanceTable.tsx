@@ -262,6 +262,10 @@ export default function AttendanceTable<TRow extends UserAttendanceViewRow>({
       "actualWorkStatus",
       copiedRow.actualWorkStatus,
     );
+    // Keep the destination explanation unless the attendance status or plan changes.
+    if (targetRow.actualWorkStatus !== copiedRow.actualWorkStatus || targetRow.planAttendanceTypeId !== copiedRow.planAttendanceTypeId) {
+      handleChangeRow(targetRow.workDate, "comment", "");
+    }
     handleChangeRow(targetRow.workDate, "lateFlag", copiedRow.lateFlag);
     handleChangeRow(
       targetRow.workDate,
@@ -357,6 +361,7 @@ export default function AttendanceTable<TRow extends UserAttendanceViewRow>({
               <th className={`${styles.th} ${styles.breakColumn}`}>休憩</th>
               <th className={`${styles.th} ${styles.transportColumn}`}>交通費</th>
               <th className={`${styles.th} ${styles.statusColumn}`}>状態</th>
+              <th className={`${styles.th} ${styles.commentColumn}`}>コメント</th>
               <th className={`${styles.th} ${styles.actionColumn}`}>操作</th>
             </tr>
           </thead>

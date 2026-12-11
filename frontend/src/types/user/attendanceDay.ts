@@ -28,6 +28,7 @@ export type AttendanceDay = {
    * 例: NORMAL, ABSENCE, SICK_LEAVE, LATE, EARLY_LEAVE
    */
   actualWorkStatus: string;
+  comment: string;
 
   planStartAt: string | null;
   planEndAt: string | null;

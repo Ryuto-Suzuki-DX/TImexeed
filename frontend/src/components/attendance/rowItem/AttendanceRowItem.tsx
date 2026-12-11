@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Button from "@/components/atoms/Button";
 import Input from "@/components/atoms/Input";
 import type { AttendanceType } from "@/types/user/attendanceType";
@@ -85,6 +86,7 @@ function hasRowInput(row: AttendanceViewRow) {
     row.actualEndTime !== "" ||
     row.scheduledWorkMinutes !== "" ||
     row.remoteWorkAllowanceFlag ||
+    row.comment.trim() !== "" ||
     row.transportExpenses.length > 0 ||
     row.breaks.length > 0
   );
@@ -155,6 +157,7 @@ export default function AttendanceRowItem({
   onDeleteTransportExpense,
 }: AttendanceRowItemProps) {
   const [isTransportOpen, setIsTransportOpen] = useState(false);
+  const [isCommentOpen, setIsCommentOpen] = useState(false);
   const selectedPlanType = attendanceTypes.find(
     (attendanceType) => attendanceType.id === row.planAttendanceTypeId,
   );
@@ -169,6 +172,7 @@ export default function AttendanceRowItem({
    * ・遅刻/早退/欠勤/病欠のフラグUIは使わない。
    */
   const isHolidayAttendanceType = selectedPlanType?.code === "HOLIDAY";
+  const isPreEmployment = selectedPlanType?.code === "PRE_EMPLOYMENT";
   const syncPlanActual = selectedPlanType?.syncPlanActual === true;
   const requiresRequest = selectedPlanType?.requiresRequest === true;
   const allowBreakInput = selectedPlanType
@@ -196,7 +200,7 @@ export default function AttendanceRowItem({
    * ・育児休業
    */
   const showScheduledWorkMinutesInput = !isHolidayAttendanceType;
-  const showActualWorkInput = !syncPlanActual && !isHolidayAttendanceType;
+  const showActualWorkInput = !syncPlanActual && !isHolidayAttendanceType && !isPreEmployment;
   const showBreakInput =
     allowBreakInput && !isHolidayAttendanceType && !syncPlanActual;
 
@@ -254,6 +258,14 @@ export default function AttendanceRowItem({
       return;
     }
 
+    if (nextType.code === "PRE_EMPLOYMENT") {
+      onChangeRow(row.workDate, "actualStartTime", "");
+      onChangeRow(row.workDate, "actualEndTime", "");
+      onChangeRow(row.workDate, "actualWorkStatus", ACTUAL_WORK_STATUS_NORMAL);
+      onChangeRow(row.workDate, "remoteWorkAllowanceFlag", false);
+      onChangeRow(row.workDate, "breaks", []);
+      onChangeRow(row.workDate, "transportExpenses", []);
+    }
     if (nextType.syncPlanActual) {
       onChangeRow(row.workDate, "commonStartTime", "");
       onChangeRow(row.workDate, "commonEndTime", "");
@@ -488,7 +500,7 @@ export default function AttendanceRowItem({
               />
             </>
           ) : (
-            <p className={styles.syncText}>実績状態：通常</p>
+            <p className={styles.syncText}>{isPreEmployment ? "入社前：実績入力なし" : "実績状態：通常"}</p>
           )}
         </div>
       </td>
@@ -750,7 +762,7 @@ export default function AttendanceRowItem({
             <p className={styles.noBreakText}>対象外</p>
           )}
 
-          {!isHolidayAttendanceType && (
+          {!isHolidayAttendanceType && !isPreEmployment && (
             <label
               className={`${styles.checkLabel} ${
                 locked ? styles.checkLabelDisabled : ""
@@ -776,7 +788,7 @@ export default function AttendanceRowItem({
 
       <td className={styles.td}>
         <span className={getStatusBadgeClass(requiresRequest)}>
-          {getStatusBadgeText(requiresRequest)}
+          {isPreEmployment ? "入社前" : getStatusBadgeText(requiresRequest)}
         </span>
 
         <p className={styles.rowMessage}>{rowSystemMessage}</p>
@@ -788,6 +800,18 @@ export default function AttendanceRowItem({
         )}
       </td>
 
+      <td className={styles.td}>
+        <button type="button" className={styles.commentPreview} title={row.comment} onClick={() => setIsCommentOpen(true)}>
+          {row.comment || (showActualWorkInput && ["ABSENCE", "LATE", "EARLY_LEAVE"].includes(row.actualWorkStatus) ? "コメント必須" : "コメント入力")}
+        </button>
+        {isCommentOpen && createPortal(<div className={styles.commentOverlay} onClick={() => setIsCommentOpen(false)}>
+          <section className={styles.commentDialog} role="dialog" aria-modal="true" onKeyDown={event => { if (event.key === "Escape") setIsCommentOpen(false); }} aria-label={`${row.dayLabel}のコメント`} onClick={event => event.stopPropagation()}>
+            <strong>{row.dayLabel} コメント</strong>
+            <textarea aria-label={`${row.dayLabel}のコメント入力`} autoFocus rows={6} value={row.comment} readOnly={locked} onChange={event => onChangeRow(row.workDate, "comment", event.target.value)} />
+            <Button type="button" onClick={() => setIsCommentOpen(false)}>閉じる</Button>
+          </section>
+        </div>, document.body)}
+      </td>
       <td className={styles.td}>
         <div className={styles.actionList}>
           <Button

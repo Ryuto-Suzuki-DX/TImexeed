@@ -57,6 +57,7 @@ type UpdateMonthlyAttendanceDayRequest struct {
 
 	PlanAttendanceTypeID uint    `json:"planAttendanceTypeId" binding:"required"`
 	ActualWorkStatus     *string `json:"actualWorkStatus"`
+	Comment              string  `json:"comment"`
 
 	CommonStartAt *string `json:"commonStartAt"`
 	CommonEndAt   *string `json:"commonEndAt"`

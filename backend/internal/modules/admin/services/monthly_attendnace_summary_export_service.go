@@ -566,6 +566,10 @@ func (service *monthlyAttendanceSummaryExportService) calculateApprovedUserRow(
 			row.HalfPaidLeaveDays++
 		}
 
+		if workRow.PlanAttendanceTypeCode == "PRE_EMPLOYMENT" {
+			row.PreEmploymentDays++
+			row.PreEmploymentMinutes += workRow.ScheduledWorkMinutes
+		}
 		if workRow.IsAbsenceDay {
 			row.AbsenceDays++
 			row.AbsenceMinutes += workRow.AbsenceMinutes
@@ -785,6 +789,20 @@ func (service *monthlyAttendanceSummaryExportService) buildWorkRows(
 			IsSickLeaveDay:             attendanceDay.ActualWorkStatus == constants.ActualWorkStatusSickLeave,
 		}
 
+		if workRow.PlanAttendanceTypeCode == "PRE_EMPLOYMENT" {
+			workRow.ActualWorkStatus = constants.ActualWorkStatusNormal
+			workRow.IsAbsenceDay = false
+			workRow.IsSickLeaveDay = false
+			workRow.RemoteWorkAllowanceFlag = false
+			workRow.TransportAmount = 0
+			workRow.TransportCount = 0
+			if scheduledWorkMinutes == 0 {
+				workRow.IsMissingScheduledWork = true
+				workRow.Warnings = append(workRow.Warnings, workDate+" 入社前の所定労働時間が未設定です")
+			}
+			workRows = append(workRows, workRow)
+			continue
+		}
 		if workRow.IsPaidLeaveDay && scheduledWorkMinutes > 0 {
 			if scheduledWorkMinutes <= constants.CompanyDailyStandardWorkMinutes/2 {
 				workRow.IsHalfPaidLeaveDay = true
@@ -1015,12 +1033,16 @@ func (service *monthlyAttendanceSummaryExportService) applyWeeklyOvertime(
 		})
 
 		weeklyScheduledWorkMinutes := 0
+		weeklyOvertimeScheduledMinutes := 0
 		weeklyActualWorkMinutes := 0
 		weeklyDailyOvertimeMinutes := 0
 		weeklyHolidayWorkMinutes := 0
 
 		for _, workRow := range weekRows {
 			weeklyScheduledWorkMinutes += workRow.ScheduledWorkMinutes
+			if workRow.PlanAttendanceTypeCode != "PRE_EMPLOYMENT" {
+				weeklyOvertimeScheduledMinutes += workRow.ScheduledWorkMinutes
+			}
 			weeklyActualWorkMinutes += workRow.ActualWorkMinutes
 			weeklyDailyOvertimeMinutes += workRow.DailyOvertimeMinutes
 			if workRow.IsHolidayWorkDay {
@@ -1030,7 +1052,7 @@ func (service *monthlyAttendanceSummaryExportService) applyWeeklyOvertime(
 
 		weeklyOvertimeThresholdMinutes := maxInt(
 			constants.CompanyWeeklyStandardWorkMinutes,
-			weeklyScheduledWorkMinutes,
+			weeklyOvertimeScheduledMinutes,
 		)
 
 		cumulativeBaseWorkMinutes := 0

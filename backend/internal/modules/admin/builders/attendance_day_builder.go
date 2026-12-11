@@ -253,6 +253,7 @@ func (builder *attendanceDayBuilder) BuildCreateAttendanceDayModel(
 		WorkDate:                workDate,
 		PlanAttendanceTypeID:    req.PlanAttendanceTypeID,
 		ActualWorkStatus:        actualWorkStatus,
+		Comment:                 req.Comment,
 		PlanStartAt:             planStartAt,
 		PlanEndAt:               planEndAt,
 		ActualStartAt:           actualStartAt,
@@ -350,6 +351,7 @@ func (builder *attendanceDayBuilder) BuildUpdateAttendanceDayModel(
 	currentAttendanceDay.WorkDate = workDate
 	currentAttendanceDay.PlanAttendanceTypeID = req.PlanAttendanceTypeID
 	currentAttendanceDay.ActualWorkStatus = actualWorkStatus
+	currentAttendanceDay.Comment = req.Comment
 	currentAttendanceDay.PlanStartAt = planStartAt
 	currentAttendanceDay.PlanEndAt = planEndAt
 	currentAttendanceDay.ActualStartAt = actualStartAt

@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"timexeed/backend/internal/constants"
 
 	"timexeed/backend/internal/models"
 	"timexeed/backend/internal/modules/admin/types"
@@ -242,15 +243,20 @@ func (service *monthlyAttendanceSummaryExportService) ExportAllUsersDailyAttenda
 					row.PlanAttendanceType = attendanceDay.PlanAttendanceType.Code
 				}
 				row.ActualWorkStatus = attendanceDay.ActualWorkStatus
+				row.Comment = attendanceDay.Comment
 				row.PlanStart = formatAttendanceTime(attendanceDay.PlanStartAt, currentDate)
 				row.PlanEnd = formatAttendanceTime(attendanceDay.PlanEndAt, currentDate)
 				row.ActualStart = formatAttendanceTime(attendanceDay.ActualStartAt, currentDate)
 				row.ActualEnd = formatAttendanceTime(attendanceDay.ActualEndAt, currentDate)
-				row.BreakDetails = buildAttendanceBreakDetails(
-					breakMap[attendanceDay.ID],
-					attendanceDay.ActualStartAt,
-					attendanceDay.ActualEndAt,
-				)
+				if attendanceDay.PlanAttendanceType.Code == "PRE_EMPLOYMENT" {
+					row.ActualWorkStatus = constants.ActualWorkStatusNormal
+					row.ActualStart = ""
+					row.ActualEnd = ""
+				} else {
+					row.BreakDetails = buildAttendanceBreakDetails(
+						breakMap[attendanceDay.ID], attendanceDay.ActualStartAt, attendanceDay.ActualEndAt,
+					)
+				}
 			}
 
 			if workRow != nil {
@@ -269,7 +275,7 @@ func (service *monthlyAttendanceSummaryExportService) ExportAllUsersDailyAttenda
 				row.Warnings = buildWarningText(workRow.Warnings)
 			}
 
-			if hasAttendanceDay && attendanceDay.ActualStartAt != nil && attendanceDay.ActualEndAt != nil {
+			if hasAttendanceDay && attendanceDay.PlanAttendanceType.Code != "PRE_EMPLOYMENT" && attendanceDay.ActualStartAt != nil && attendanceDay.ActualEndAt != nil {
 				startAt := toJST(*attendanceDay.ActualStartAt)
 				endAt := toJST(*attendanceDay.ActualEndAt)
 				if endAt.After(startAt) {

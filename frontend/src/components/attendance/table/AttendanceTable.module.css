@@ -107,7 +107,7 @@
 .table {
   --attendance-copy-column-width: 80px;
   width: 100%;
-  min-width: 1780px;
+  min-width: 1960px;
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -254,7 +254,7 @@
 
   .table {
     --attendance-copy-column-width: 70px;
-    min-width: 1380px;
+    min-width: 1560px;
   }
 
   .th {
@@ -314,7 +314,7 @@
 
   .table {
     --attendance-copy-column-width: 64px;
-    min-width: 1290px;
+    min-width: 1470px;
   }
 
   .th {
@@ -332,3 +332,4 @@
     left: 64px;
   }
 }
+.commentColumn { width: 180px; min-width: 140px; }

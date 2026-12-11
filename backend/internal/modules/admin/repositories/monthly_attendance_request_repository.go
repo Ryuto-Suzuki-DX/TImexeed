@@ -2,7 +2,9 @@ package repositories
 
 import (
 	"errors"
+	"strings"
 	"time"
+	"timexeed/backend/internal/constants"
 
 	"timexeed/backend/internal/models"
 	"timexeed/backend/internal/results"
@@ -51,6 +53,7 @@ type MonthlyAttendanceRequestSearchRow struct {
 }
 
 type MonthlyAttendanceRequestRepository interface {
+	ValidateDailyComments(userID uint, year, month int) results.Result
 	SearchMonthlyAttendanceRequests(
 		query *gorm.DB,
 		limit int,
@@ -265,4 +268,29 @@ func (repository *monthlyAttendanceRequestRepository) SaveMonthlyAttendanceReque
 		"",
 		nil,
 	)
+}
+
+// ValidateDailyComments checks persisted daily data before submission.
+func (repository *monthlyAttendanceRequestRepository) ValidateDailyComments(userID uint, year, month int) results.Result {
+	start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC)
+	end := start.AddDate(0, 1, 0)
+	var days []models.AttendanceDay
+	if err := repository.db.Preload("PlanAttendanceType").Where("user_id = ? AND work_date >= ? AND work_date < ? AND is_deleted = ?", userID, start.Format("2006-01-02"), end.Format("2006-01-02"), false).Find(&days).Error; err != nil {
+		return results.InternalServerError("ATTENDANCE_COMMENT_CHECK_FAILED", "勤怠コメントの確認に失敗しました", err.Error())
+	}
+	for _, day := range days {
+		if day.PlanAttendanceType.Code == "PRE_EMPLOYMENT" {
+			if day.ScheduledWorkMinutes == nil || *day.ScheduledWorkMinutes <= 0 || *day.ScheduledWorkMinutes >= 1440 {
+				return results.BadRequest("PRE_EMPLOYMENT_SCHEDULE_REQUIRED", day.WorkDate.Format("2006-01-02")+" の入社前の所定労働時間を入力してください（0時間超、24時間未満）。", nil)
+			}
+			continue
+		}
+		if day.PlanAttendanceType.Code == "HOLIDAY" || day.PlanAttendanceType.SyncPlanActual {
+			continue
+		}
+		if constants.RequiresAttendanceComment(day.ActualWorkStatus) && strings.TrimSpace(day.Comment) == "" {
+			return results.BadRequest("ATTENDANCE_COMMENT_REQUIRED", day.WorkDate.Format("2006-01-02")+" の遅刻・早退・欠勤のコメントを入力してください。", nil)
+		}
+	}
+	return results.OK(nil, "ATTENDANCE_COMMENTS_VALID", "", nil)
 }

@@ -37,3 +37,8 @@ var ActualWorkStatusLabels = map[string]string{
 	ActualWorkStatusLate:       "遅刻",
 	ActualWorkStatusEarlyLeave: "早退",
 }
+
+// RequiresAttendanceComment identifies statuses requiring a daily explanation.
+func RequiresAttendanceComment(status string) bool {
+	return status == ActualWorkStatusAbsence || status == ActualWorkStatusLate || status == ActualWorkStatusEarlyLeave
+}

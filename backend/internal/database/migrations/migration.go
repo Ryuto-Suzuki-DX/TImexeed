@@ -26,6 +26,7 @@ func RunMigrations(db *gorm.DB) error {
 		&models.MonthlyAllowance{},
 		&models.SharedDocumentDriveFolder{},
 		&models.AttendanceType{},
+		// comment is added manually in production before deploying the new code.
 		&models.AttendanceDay{},
 		&models.AttendanceTransportExpense{},
 		&models.AttendanceBreak{},

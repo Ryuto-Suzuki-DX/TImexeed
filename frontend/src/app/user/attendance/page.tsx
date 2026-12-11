@@ -495,6 +495,7 @@ export default function UserAttendancePage() {
           row.actualEndTime !== "" ||
           row.scheduledWorkMinutes !== "" ||
           row.remoteWorkAllowanceFlag ||
+          row.comment.trim() !== "" ||
           row.breaks.length > 0 ||
           row.transportExpenses.length > 0;
 
@@ -515,6 +516,18 @@ export default function UserAttendancePage() {
 
       if (!selectedPlanType) {
         setPageMessage(`${row.dayLabel} の予定区分を選択してください。`);
+        setPageMessageVariant("error");
+        return false;
+      }
+
+      if (selectedPlanType.code === "PRE_EMPLOYMENT" && !isValidPreEmploymentScheduledTime(row.scheduledWorkMinutes)) {
+        setPageMessage(`${row.dayLabel} の入社前の所定労働時間を入力してください（0時間超、24時間未満）。`);
+        setPageMessageVariant("error");
+        return false;
+      }
+
+      if (!selectedPlanType.syncPlanActual && selectedPlanType.code !== "HOLIDAY" && selectedPlanType.code !== "PRE_EMPLOYMENT" && ["ABSENCE", "LATE", "EARLY_LEAVE"].includes(row.actualWorkStatus) && !row.comment.trim()) {
+        setPageMessage(`${row.dayLabel} の遅刻・早退・欠勤のコメントを入力してください。`);
         setPageMessageVariant("error");
         return false;
       }
@@ -766,6 +779,25 @@ export default function UserAttendancePage() {
       return;
     }
 
+    const invalidPreEmployment = attendanceRows.find((row) =>
+      attendanceTypes.find((type) => type.id === row.planAttendanceTypeId)?.code === "PRE_EMPLOYMENT" && !isValidPreEmploymentScheduledTime(row.scheduledWorkMinutes),
+    );
+    if (invalidPreEmployment) {
+      setPageMessage(`${invalidPreEmployment.dayLabel} の入社前の所定労働時間を入力してください（0時間超、24時間未満）。`);
+      setPageMessageVariant("error");
+      return;
+    }
+
+    const missingComment = attendanceRows.find((row) => {
+      const type = attendanceTypes.find((item) => item.id === row.planAttendanceTypeId);
+      return !!type && !type.syncPlanActual && type.code !== "HOLIDAY" && type.code !== "PRE_EMPLOYMENT" && ["ABSENCE", "LATE", "EARLY_LEAVE"].includes(row.actualWorkStatus) && !row.comment.trim();
+    });
+    if (missingComment) {
+      setPageMessage(`${missingComment.dayLabel} の遅刻・早退・欠勤のコメントを入力してください。`);
+      setPageMessageVariant("error");
+      return;
+    }
+
     setPageMessage("月次申請しています。");
     setPageMessageVariant("info");
 
@@ -944,4 +976,10 @@ export default function UserAttendancePage() {
       </div>
     </PageContainer>
   );
+}
+function isValidPreEmploymentScheduledTime(value: string): boolean {
+  const match = /^(\d+):([0-5]\d)$/.exec(value.trim());
+  if (!match) return false;
+  const minutes = Number(match[1]) * 60 + Number(match[2]);
+  return Number.isInteger(minutes) && minutes > 0 && minutes < 1440;
 }

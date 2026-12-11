@@ -50,6 +50,7 @@ export type AttendanceViewRow = {
 
   planAttendanceTypeId: number;
   actualWorkStatus: string;
+  comment: string;
 
   commonStartTime: string;
   commonEndTime: string;

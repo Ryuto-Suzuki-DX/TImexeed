@@ -145,7 +145,7 @@ func (repository *attendanceDayRepository) SaveAttendanceDay(attendanceDay model
 		)
 	}
 
-	if err := repository.db.Save(&attendanceDay).Error; err != nil {
+	if err := repository.db.Omit("PlanAttendanceType").Save(&attendanceDay).Error; err != nil {
 		return models.AttendanceDay{}, results.InternalServerError(
 			"SAVE_ATTENDANCE_DAY_FAILED",
 			"勤怠情報の保存に失敗しました",
