@@ -2,7 +2,11 @@ package controllers
 
 import (
 	"fmt"
+	"mime"
 	"net/http"
+	"net/url"
+	"path/filepath"
+	"strings"
 
 	"timexeed/backend/internal/modules/admin/services"
 	"timexeed/backend/internal/modules/admin/types"
@@ -73,7 +77,17 @@ func (controller *MonthlyAttendanceSummaryExportController) ExportMonthlyAttenda
 		contentType = "text/csv; charset=utf-8"
 	}
 
-	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, fileName))
+	c.Header("Content-Disposition", monthlyAttendanceExportContentDisposition(fileName))
 	c.Header("Content-Type", contentType)
 	c.Data(http.StatusOK, contentType, fileBytes)
+}
+
+// RFC 6266: send an ASCII fallback and an RFC 5987 UTF-8 filename.
+func monthlyAttendanceExportContentDisposition(fileName string) string {
+	if strings.HasSuffix(fileName, ".csv") {
+		return mime.FormatMediaType("attachment", map[string]string{"filename": fileName})
+	}
+	fallback := "monthly_attendance" + filepath.Ext(fileName)
+	encoded := strings.ReplaceAll(url.QueryEscape(fileName), "+", "%20")
+	return mime.FormatMediaType("attachment", map[string]string{"filename": fallback}) + "; filename*=UTF-8''" + encoded
 }

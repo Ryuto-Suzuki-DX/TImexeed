@@ -30,13 +30,9 @@ type dailyDetailCell struct {
 func (builder *monthlyAttendanceSummaryExportBuilder) BuildDailyDetailExcelFileName(
 	targetYear int,
 	targetMonth int,
+	departmentSuffix string,
 ) string {
-	return fmt.Sprintf(
-		"%04d年%02d月_日別明細_%s.xlsx",
-		targetYear,
-		targetMonth,
-		time.Now().Format("20060102_150405"),
-	)
+	return fmt.Sprintf("%04d%02d_勤務表_%s.xlsx", targetYear, targetMonth, departmentSuffix)
 }
 
 func (builder *monthlyAttendanceSummaryExportBuilder) BuildDailyDetailExcel(

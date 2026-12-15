@@ -19,6 +19,7 @@ import (
  * ・CSV生成そのものはBuilderで行う
  */
 type MonthlyAttendanceSummaryExportRepository interface {
+	FindExportDepartments(ids []uint) ([]models.Department, results.Result)
 	SearchExportTargetUsers(req types.ExportMonthlyAttendanceSummaryCsvRequest) ([]MonthlyAttendanceSummaryExportUserRecord, results.Result)
 	FindMonthlyAttendanceRequests(userIDs []uint, targetYear int, targetMonth int) (map[uint]models.MonthlyAttendanceRequest, results.Result)
 	FindAttendanceDays(userIDs []uint, fromDate time.Time, toDate time.Time) ([]models.AttendanceDay, results.Result)
@@ -638,4 +639,15 @@ func (repository *monthlyAttendanceSummaryExportRepository) FindExpenses(
 		"",
 		nil,
 	)
+}
+
+// FindExportDepartments resolves selected department IDs, including departments with no export users.
+func (repository *monthlyAttendanceSummaryExportRepository) FindExportDepartments(ids []uint) ([]models.Department, results.Result) {
+	var departments []models.Department
+	if len(ids) > 0 {
+		if err := repository.db.Where("id IN ? AND is_deleted = false", ids).Find(&departments).Error; err != nil {
+			return nil, results.BadRequest("FIND_EXPORT_DEPARTMENTS_FAILED", "出力対象所属の取得に失敗しました", map[string]any{"error": err.Error()})
+		}
+	}
+	return departments, results.OK(nil, "FIND_EXPORT_DEPARTMENTS_SUCCESS", "", nil)
 }

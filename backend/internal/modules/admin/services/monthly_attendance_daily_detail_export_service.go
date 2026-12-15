@@ -305,9 +305,14 @@ func (service *monthlyAttendanceSummaryExportService) ExportAllUsersDailyAttenda
 		return nil, "", buildResult
 	}
 
+	departmentSuffix, departmentResult := service.exportDepartmentSuffix(request, users)
+	if departmentResult.Error {
+		return nil, "", departmentResult
+	}
 	fileName := service.monthlyAttendanceSummaryExportBuilder.BuildDailyDetailExcelFileName(
 		request.TargetYear,
 		request.TargetMonth,
+		departmentSuffix,
 	)
 
 	return fileBytes, fileName, results.OK(

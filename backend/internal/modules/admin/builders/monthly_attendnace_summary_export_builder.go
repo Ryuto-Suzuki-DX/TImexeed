@@ -26,9 +26,9 @@ type MonthlyAttendanceSummaryExportBuilder interface {
 	BuildCSV(rows []types.MonthlyAttendanceSummaryCsvRow, allowanceColumns []types.MonthlyAttendanceSummaryAllowanceColumn) ([]byte, results.Result)
 	BuildExcel(rows []types.MonthlyAttendanceSummaryCsvRow, allowanceColumns []types.MonthlyAttendanceSummaryAllowanceColumn, targetYear int, targetMonth int) ([]byte, results.Result)
 	BuildFileName(targetYear int, targetMonth int) string
-	BuildExcelFileName(targetYear int, targetMonth int) string
+	BuildExcelFileName(targetYear int, targetMonth int, departmentSuffix string) string
 	BuildDailyDetailExcel(userSheets []types.MonthlyAttendanceDailyDetailUserSheet, targetYear int, targetMonth int) ([]byte, results.Result)
-	BuildDailyDetailExcelFileName(targetYear int, targetMonth int) string
+	BuildDailyDetailExcelFileName(targetYear int, targetMonth int, departmentSuffix string) string
 }
 
 /*
@@ -57,8 +57,8 @@ func (builder *monthlyAttendanceSummaryExportBuilder) BuildFileName(targetYear i
 /*
  * Excelファイル名生成
  */
-func (builder *monthlyAttendanceSummaryExportBuilder) BuildExcelFileName(targetYear int, targetMonth int) string {
-	return fmt.Sprintf("monthly_attendance_summary_%04d_%02d.xlsx", targetYear, targetMonth)
+func (builder *monthlyAttendanceSummaryExportBuilder) BuildExcelFileName(targetYear int, targetMonth int, departmentSuffix string) string {
+	return fmt.Sprintf("%04d%02d_給与詳細_%s.xlsx", targetYear, targetMonth, departmentSuffix)
 }
 
 /*

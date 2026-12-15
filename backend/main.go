@@ -93,6 +93,7 @@ func main() {
 				"Content-Type",
 				"Authorization",
 			},
+			ExposeHeaders: []string{"Content-Disposition"},
 			AllowCredentials: true,
 		}))
 	}

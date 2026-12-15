@@ -355,7 +355,11 @@ func (service *monthlyAttendanceSummaryExportService) ExportMonthlyAttendanceSum
 			return nil, "", "", excelResult
 		}
 
-		fileName := service.monthlyAttendanceSummaryExportBuilder.BuildExcelFileName(request.TargetYear, request.TargetMonth)
+		departmentSuffix, departmentResult := service.exportDepartmentSuffix(request, users)
+		if departmentResult.Error {
+			return nil, "", "", departmentResult
+		}
+		fileName := service.monthlyAttendanceSummaryExportBuilder.BuildExcelFileName(request.TargetYear, request.TargetMonth, departmentSuffix)
 
 		return excelBytes, fileName, monthlyAttendanceSummaryExportContentTypeXLSX, results.OK(
 			types.ExportMonthlyAttendanceSummaryCsvResponse{
