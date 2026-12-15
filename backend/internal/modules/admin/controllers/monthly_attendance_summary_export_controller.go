@@ -84,9 +84,6 @@ func (controller *MonthlyAttendanceSummaryExportController) ExportMonthlyAttenda
 
 // RFC 6266: send an ASCII fallback and an RFC 5987 UTF-8 filename.
 func monthlyAttendanceExportContentDisposition(fileName string) string {
-	if strings.HasSuffix(fileName, ".csv") {
-		return mime.FormatMediaType("attachment", map[string]string{"filename": fileName})
-	}
 	fallback := "monthly_attendance" + filepath.Ext(fileName)
 	encoded := strings.ReplaceAll(url.QueryEscape(fileName), "+", "%20")
 	return mime.FormatMediaType("attachment", map[string]string{"filename": fallback}) + "; filename*=UTF-8''" + encoded

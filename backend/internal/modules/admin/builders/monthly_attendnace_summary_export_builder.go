@@ -25,7 +25,7 @@ import (
 type MonthlyAttendanceSummaryExportBuilder interface {
 	BuildCSV(rows []types.MonthlyAttendanceSummaryCsvRow, allowanceColumns []types.MonthlyAttendanceSummaryAllowanceColumn) ([]byte, results.Result)
 	BuildExcel(rows []types.MonthlyAttendanceSummaryCsvRow, allowanceColumns []types.MonthlyAttendanceSummaryAllowanceColumn, targetYear int, targetMonth int) ([]byte, results.Result)
-	BuildFileName(targetYear int, targetMonth int) string
+	BuildFileName(targetYear int, targetMonth int, departmentSuffix string) string
 	BuildExcelFileName(targetYear int, targetMonth int, departmentSuffix string) string
 	BuildDailyDetailExcel(userSheets []types.MonthlyAttendanceDailyDetailUserSheet, targetYear int, targetMonth int) ([]byte, results.Result)
 	BuildDailyDetailExcelFileName(targetYear int, targetMonth int, departmentSuffix string) string
@@ -50,8 +50,8 @@ func NewMonthlyAttendanceSummaryExportBuilder(db *gorm.DB) MonthlyAttendanceSumm
 /*
  * CSVファイル名生成
  */
-func (builder *monthlyAttendanceSummaryExportBuilder) BuildFileName(targetYear int, targetMonth int) string {
-	return fmt.Sprintf("monthly_attendance_summary_%04d_%02d.csv", targetYear, targetMonth)
+func (builder *monthlyAttendanceSummaryExportBuilder) BuildFileName(targetYear int, targetMonth int, departmentSuffix string) string {
+	return fmt.Sprintf("%04d%02d_給与詳細_%s.csv", targetYear, targetMonth, departmentSuffix)
 }
 
 /*
